@@ -43,8 +43,8 @@ class FaissIndexHNSWCagraBuilder(FaissCPUIndexBuilder):
     # ability to add vectors.
     # When set to false, Faiss builds a mutable HNSW with upper levels, which
     # gives the index a stored entry point.
-    # Faiss supports this only for float and binary vectors; FaissIndexBuildService
-    # sets it to true for every other data type. Faiss builds the upper levels from
+    # Supported for every data type (half_float and byte need the patched faiss of the
+    # base image). Faiss builds the upper levels from
     # the vectors stored in the CPU index, so it copies the vectors during
     # conversion even when skip_stored_vectors is true (see _skip_storage_in_copy).
     base_level_only: bool = True

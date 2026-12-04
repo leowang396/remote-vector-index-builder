@@ -71,36 +71,6 @@ class FaissIndexBuildService(IndexBuildService):
             )
         return effective_m
 
-    def _effective_base_level_only(
-        self, index_build_parameters: IndexBuildParameters
-    ) -> bool:
-        """
-        The base_level_only value to convert the CAGRA graph with: returns true when faiss
-        cannot build the HNSW upper levels for this request; otherwise returns requested value.
-
-        GpuIndexCagra.copyTo builds upper levels above the CAGRA graph only for float and binary
-        vectors; it throws for half_float and byte.
-        """
-        algorithm_parameters = (
-            index_build_parameters.index_parameters.algorithm_parameters
-        )
-        if algorithm_parameters.base_level_only:
-            return True
-
-        if index_build_parameters.data_type in (DataType.FLOAT, DataType.BINARY):
-            logger.debug(
-                f"base_level_only=False: building HNSW upper levels for vector path "
-                f"{index_build_parameters.vector_path}"
-            )
-            return False
-
-        logger.info(
-            f"Using base_level_only=True instead of base_level_only=False for vector path "
-            f"{index_build_parameters.vector_path}: HNSW upper levels need float or binary "
-            f"vectors, got data_type={index_build_parameters.data_type.value}"
-        )
-        return True
-
     def build_index(
         self,
         index_build_parameters: IndexBuildParameters,
@@ -177,6 +147,11 @@ class FaissIndexBuildService(IndexBuildService):
             algorithm_parameters = (
                 index_build_parameters.index_parameters.algorithm_parameters
             )
+            if not algorithm_parameters.base_level_only:
+                logger.debug(
+                    f"base_level_only=False: building HNSW upper levels for vector path "
+                    f"{index_build_parameters.vector_path}"
+                )
             cpu_index_config_params = {
                 "ef_search": index_build_parameters.index_parameters.algorithm_parameters.ef_search,
                 "ef_construction": index_build_parameters.index_parameters.algorithm_parameters.ef_construction,
@@ -187,11 +162,9 @@ class FaissIndexBuildService(IndexBuildService):
                 "project_link_to_base_layer": algorithm_parameters.project_link_to_base_layer,
                 # the m the CAGRA graph was built with (layer 1 is HNSW level 1 for M = m)
                 "m": m,
-                # requested through the API (algorithm_parameters); false is honored only where faiss can
-                # build the HNSW upper levels
-                "base_level_only": self._effective_base_level_only(
-                    index_build_parameters
-                ),
+                # requested through the API (algorithm_parameters); false builds the HNSW upper
+                # levels, for every data type
+                "base_level_only": algorithm_parameters.base_level_only,
             }
             faiss_index_hnsw_cagra_builder = FaissIndexHNSWCagraBuilder.from_dict(
                 cpu_index_config_params

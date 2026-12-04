@@ -81,6 +81,11 @@ class VectorDatasetGenerator:
                 batch = np.random.randint(
                     0, 256, (batch_size_current, dimension // 8), dtype=np.uint8
                 )
+            elif dist_params["type"] == "random_bytes":
+                # byte vectors: one signed byte per dimension, over the full int8 range
+                batch = np.random.randint(
+                    -128, 128, (batch_size_current, dimension), dtype=np.int8
+                )
             else:
                 batch = np.random.normal(
                     dist_params["mean"],

@@ -127,9 +127,8 @@ datasets:
       std: 1.0
       normalize: true
 
-  # faiss cannot build upper levels for half_float: the request must still succeed, but as a
-  # base-level-only build
-  test-dataset-multi-layer-half-float-fallback:
+  # base_level_only: false on half_float vectors: needs the base image's faiss patch for fp16
+  test-dataset-multi-layer-half-float:
     group: multi_layer
     dimension: 128
     num_vectors: 100_000
@@ -138,12 +137,26 @@ datasets:
     request_data_type: half_float
     algorithm_parameters:
       base_level_only: false
-    expect_base_level_only: true
+    expect_base_level_only: false
     distribution:
       type: normal
       mean: 0.0
       std: 1.0
       normalize: true
+
+  # base_level_only: false on byte vectors: needs the base image's faiss patch for int8
+  test-dataset-multi-layer-byte:
+    group: multi_layer
+    dimension: 128
+    num_vectors: 100_000
+    num_queries: 1_000
+    data_type: int8
+    request_data_type: byte
+    algorithm_parameters:
+      base_level_only: false
+    expect_base_level_only: false
+    distribution:
+      type: random_bytes
 
 generation:
   batch_size: 100_000
